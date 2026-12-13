@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:06,000
+Una criatura del océano tiene una anatomía que parece de ciencia ficción: el pulpo cuenta con tres corazones.
+
+2
+00:00:06,000 --> 00:00:12,000
+Dos corazones branquiales envían sangre hacia las branquias, donde el cuerpo toma el oxígeno del agua.
+
+3
+00:00:12,000 --> 00:00:18,000
+Después, el corazón sistémico impulsa la sangre oxigenada al resto del cuerpo.
+
+4
+00:00:18,000 --> 00:00:24,000
+Su sangre es azulada porque usa hemocianina, una molécula con cobre para transportar oxígeno.
+
+5
+00:00:24,000 --> 00:00:30,000
+Y hay una curiosidad más: al nadar, el corazón principal puede dejar de latir por un momento. Por eso el pulpo suele preferir caminar por el fondo.
