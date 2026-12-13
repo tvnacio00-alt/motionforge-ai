@@ -3,26 +3,63 @@ const path = require("path");
 const { spawn } = require("child_process");
 const { espeak } = require("../tts/providers");
 
+function resolveCommand(command) {
+  if (command === "ffmpeg") return process.env.MOTIONFORGE_FFMPEG_PATH || process.env.FFMPEG_PATH || "ffmpeg";
+  if (command === "espeak-ng") return process.env.MOTIONFORGE_ESPEAK_PATH || "espeak-ng";
+  return command;
+}
+
+function probeCommand(command) {
+  const executable = resolveCommand(command);
+  return new Promise(resolve => {
+    const versionFlag = command === "espeak-ng" ? "--version" : "-version";
+    const proc = spawn(executable, [versionFlag], { stdio: "ignore" });
+    proc.on("error", () => resolve(false));
+    proc.on("close", code => resolve(code === 0));
+  });
+}
+
+function toolError(command, error) {
+  if (error.code !== "ENOENT") return error;
+  if (command === "ffmpeg") {
+    return new Error(
+      "No se encontró FFmpeg. Instálalo en Windows con `winget install --id Gyan.FFmpeg --exact`, " +
+      "cierra y vuelve a abrir PowerShell, y confirma con `ffmpeg -version`. " +
+      "Si ya lo instalaste, define MOTIONFORGE_FFMPEG_PATH con la ruta completa a ffmpeg.exe."
+    );
+  }
+  if (command === "espeak-ng") {
+    return new Error("No se encontró eSpeak NG. Instálalo o configura MOTIONFORGE_ESPEAK_PATH con la ruta a espeak-ng.exe.");
+  }
+  return error;
+}
+
 function run(command, args, onProgress) {
+  const executable = resolveCommand(command);
   return new Promise((resolve, reject) => {
-    const proc = spawn(command, args, { stdio: ["ignore", "ignore", "pipe"] });
+    const proc = spawn(executable, args, { stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "";
     proc.stderr.on("data", chunk => {
       stderr += chunk;
       if (onProgress && /\bframe=/.test(stderr)) onProgress(stderr);
     });
-    proc.on("error", reject);
+    proc.on("error", error => reject(toolError(command, error)));
     proc.on("close", code => code === 0 ? resolve(stderr) : reject(new Error(`${command} failed: ${stderr.slice(-3000)}`)));
   });
 }
 
-function svgScene(scene, index) {
-  const accents = ["#22D3EE", "#8B5CF6", "#F97316", "#34D399", "#F472B6"];
-  const accent = accents[index];
-  const title = String(scene.title).replace(/[&<>]/g, "");
+function svgScene(scene, index, artDirection = {}) {
+  const palette = artDirection.palette || ["#080B12", "#22D3EE", "#8B5CF6", "#F97316", "#34D399", "#F472B6"];
+  const accent = palette[(index % (palette.length - 1)) + 1];
+  const background = artDirection.background || ["#080B12", "#151A28"];
+  const escapeXml = value => String(value).replace(/[&<>"]/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"
+  })[character]);
+  const title = escapeXml(scene.title);
+  const narration = escapeXml(String(scene.narration).slice(0, 86));
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#080B12"/><stop offset="1" stop-color="#151A28"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${background[0]}"/><stop offset="1" stop-color="${background[1]}"/></linearGradient>
     <radialGradient id="glow"><stop stop-color="${accent}" stop-opacity=".42"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="1920" height="1080" fill="url(#bg)"/>
@@ -32,7 +69,7 @@ function svgScene(scene, index) {
   <text x="130" y="330" fill="#F8FAFC" font-family="DejaVu Sans" font-weight="bold" font-size="112">${title.toUpperCase()}</text>
   <rect x="130" y="390" width="760" height="8" rx="4" fill="${accent}"/>
   ${mechanics(index, accent, scene.visual_type)}
-  <text x="130" y="920" fill="#94A3B8" font-family="DejaVu Sans" font-size="38">${String(scene.narration).slice(0, 86)}</text>
+  <text x="130" y="920" fill="#94A3B8" font-family="DejaVu Sans" font-size="38">${narration}</text>
 </svg>`;
 }
 
@@ -71,7 +108,7 @@ function makeSrt(project) {
   }).join("\n");
 }
 
-async function renderProject(project, outDir) {
+async function renderProject(project, outDir, onProgress = () => {}) {
   fs.mkdirSync(outDir, { recursive: true });
   const work = path.join(outDir, "work");
   fs.mkdirSync(work, { recursive: true });
@@ -80,7 +117,7 @@ async function renderProject(project, outDir) {
     const scene = project.scenes[i];
     const svg = path.join(work, `scene-${i + 1}.svg`);
     const mp4 = path.join(work, `scene-${i + 1}.mp4`);
-    fs.writeFileSync(svg, svgScene(scene, i));
+    fs.writeFileSync(svg, svgScene(scene, i, project.artDirection));
     await run("ffmpeg", [
       "-y", "-loop", "1", "-framerate", "30", "-i", svg,
       "-t", String(scene.duration), "-vf",
@@ -88,6 +125,7 @@ async function renderProject(project, outDir) {
       "-an", "-preset", "ultrafast", "-r", "30", mp4
     ]);
     sceneFiles.push(mp4);
+    onProgress({ stage: "render_scenes", progress: 58 + Math.round((i + 1) / project.scenes.length * 22) });
   }
   const list = path.join(work, "concat.txt");
   fs.writeFileSync(list, sceneFiles.map(f => `file '${f}'`).join("\n"));
@@ -96,6 +134,7 @@ async function renderProject(project, outDir) {
 
   const voice = path.join(work, "voice.wav");
   await espeak(project.scenes.map(s => s.narration).join(" "), voice, { language: project.language, speed: 150 });
+  onProgress({ stage: "voice", progress: 84 });
   const music = path.join(work, "music.wav");
   await run("ffmpeg", ["-y", "-f", "lavfi", "-i", "sine=frequency=55:duration=30", "-af", "lowpass=f=900,volume=0.10", "-ac", "2", "-ar", "48000", music]);
   const finalMp4 = path.join(outDir, "motionforge-output.mp4");
@@ -105,9 +144,10 @@ async function renderProject(project, outDir) {
     "[1:a]aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=80,acompressor=threshold=-18dB:ratio=3:attack=5:release=100[v];[2:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.14[m];[m][v]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]",
     "-map", "0:v", "-map", "[a]", "-t", String(project.duration), "-c:v", "libx264", "-preset", "fast", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", finalMp4
   ]);
+  onProgress({ stage: "mixing", progress: 96 });
   const srt = path.join(outDir, "captions.srt");
   fs.writeFileSync(srt, makeSrt(project));
   return { video: finalMp4, subtitles: srt, work };
 }
 
-module.exports = { renderProject, svgScene, makeSrt };
+module.exports = { renderProject, svgScene, makeSrt, resolveCommand, probeCommand, toolError };

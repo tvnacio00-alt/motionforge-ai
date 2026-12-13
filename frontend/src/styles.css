@@ -25,6 +25,16 @@ textarea:focus { border-color:#7669ba;box-shadow:0 0 0 3px rgba(118,105,186,.10)
 select { height:44px;margin-top:8px;border:1px solid #2b303c;border-radius:9px;background:#151820;color:#e8eaf2;padding:0 10px;outline:none }
 .progress{margin-top:24px}.progressHead{display:flex;justify-content:space-between;color:#a7abba;font-size:12px;text-transform:capitalize}.track{height:5px;border-radius:5px;background:#242733;margin-top:9px;overflow:hidden}.track i{display:block;height:100%;background:linear-gradient(90deg,#8065d8,#55d7c2);transition:.3s}.error{color:#ff9d9d;font-size:12px;margin-top:18px}
 .preview { height:520px;position:relative }.preview video,.stage{width:100%;height:100%;border-radius:16px}
+.templateGrid,.settings{padding-top:30px;max-width:980px}
+.templateGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.templateCard{min-height:180px;padding:20px;text-align:left;background:#10131b;color:#eef2ff;border:1px solid #252936;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:12px}
+.templateCard:hover,.templateCard.chosen{border-color:#8876dc;background:#151523}
+.templateCard span,.settings p{color:#969cad;font-size:13px;line-height:1.55}
+.swatches{display:flex;gap:8px;margin-bottom:8px}.swatches i{width:28px;height:28px;border-radius:50%;border:1px solid #ffffff25}
+.settings h2{font-size:15px;margin:12px 0}
+.providerRow{display:flex;justify-content:space-between;gap:24px;padding:15px 0;border-bottom:1px solid #222630;font-size:13px}
+.providerRow span{color:#9ba1b0;text-align:right}
+.settings pre{white-space:pre-wrap;background:#10131b;border:1px solid #252936;border-radius:10px;padding:16px;color:#c5c6fd;font-size:12px}
 .preview video { object-fit:contain;background:#05070b;border:1px solid #252936 }.download{position:absolute;right:14px;bottom:14px;text-decoration:none;background:#edeaff;color:#171722;padding:10px 14px;border-radius:8px;font-size:12px;font-weight:800}
 .stage{position:relative;overflow:hidden;background:radial-gradient(circle at 67% 42%,rgba(139,92,246,.19),transparent 18%),linear-gradient(135deg,#0b0d14,#171925);border:1px solid #252936}
 .orb{position:absolute;width:310px;height:310px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#61d5c6,#6d50bd 36%,#191824 65%);left:48%;top:48%;transform:translate(-50%,-50%);filter:blur(.2px);box-shadow:0 30px 80px rgba(93,72,170,.30)}

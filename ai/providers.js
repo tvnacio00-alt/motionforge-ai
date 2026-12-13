@@ -1,24 +1,23 @@
-const fs = require("fs");
-const path = require("path");
+const { getTemplate } = require("../templates");
 
-function localScriptProvider({ idea, duration, language }) {
+function localScriptProvider({ idea, duration, language, templateId }) {
   const normalized = String(idea || "").trim();
   const subject = normalized || "Motor de combustión interna";
   const seconds = Math.max(30, Math.min(300, Number(duration) || 30));
   const sceneDuration = seconds / 5;
   const isEs = language.startsWith("es");
   const narrations = isEs ? [
-    `Todo comienza dentro del cilindro: una mezcla de aire y combustible se comprime en un espacio preciso.`,
-    `Cuando alcanza el punto adecuado, la chispa enciende la mezcla y la presión empuja el pistón hacia abajo.`,
-    `Ese movimiento lineal gira la biela y hace girar el cigüeñal, convirtiendo la fuerza en movimiento continuo.`,
-    `Las válvulas controlan el momento exacto de entrada y salida mientras el sistema completa cada ciclo.`,
-    `Finalmente, cuatro tiempos coordinados transforman la energía química en potencia útil. Así funciona ${subject}.`
+    `Para empezar, definamos qué significa ${subject} y por qué merece nuestra atención.`,
+    `La clave está en observar sus elementos principales y el papel que cumple cada uno.`,
+    `Cuando esos elementos interactúan, se produce el proceso que explica cómo funciona ${subject}.`,
+    `El contexto y las condiciones cambian el resultado; por eso conviene mirar el sistema completo.`,
+    `Con esta introducción general, podemos entender mejor ${subject} y las preguntas que todavía nos invita a explorar.`
   ] : [
-    `Every cycle begins inside the cylinder, where air and fuel are compressed into a precise space.`,
-    `At the right moment, ignition creates rapid pressure that drives the piston downward.`,
-    `The connecting rod transfers this linear motion into rotation at the crankshaft.`,
-    `Valve timing controls exactly when air enters and exhaust leaves the combustion chamber.`,
-    `These coordinated strokes transform chemical energy into useful mechanical power.`
+    `First, let's define what ${subject} means and why it matters.`,
+    `The key is to look at its main elements and the role each one plays.`,
+    `When those elements interact, they create the process behind how ${subject} works.`,
+    `Context and conditions can change the outcome, so it helps to look at the whole system.`,
+    `This overview gives us a starting point for understanding ${subject} and the questions it raises.`
   ];
   return {
     title: subject,
@@ -26,7 +25,7 @@ function localScriptProvider({ idea, duration, language }) {
     fps: 30,
     language,
     duration: seconds,
-    artDirection: { palette: ["#080B12", "#8B5CF6", "#22D3EE", "#F8FAFC"], typography: "Inter", grain: 0.08 },
+    artDirection: { ...getTemplate(templateId), typography: "Inter", grain: 0.08 },
     scenes: narrations.map((narration, i) => ({
       id: i + 1,
       title: ["Compresión", "Ignición", "Movimiento", "Sincronización", "Potencia"][i],
@@ -42,22 +41,36 @@ function localScriptProvider({ idea, duration, language }) {
 }
 
 async function createScript(params) {
-  const endpoint = process.env.MOTIONFORGE_OPENAI_BASE_URL;
-  if (endpoint && process.env.MOTIONFORGE_OPENAI_API_KEY) {
-    const response = await fetch(`${endpoint.replace(/\/$/, "")}/chat/completions`, {
+  const ollama = process.env.MOTIONFORGE_OLLAMA_URL;
+  const endpoint = ollama || process.env.MOTIONFORGE_OPENAI_BASE_URL;
+  const model = ollama ? process.env.MOTIONFORGE_OLLAMA_MODEL : process.env.MOTIONFORGE_OPENAI_MODEL;
+  if (endpoint && (ollama || process.env.MOTIONFORGE_OPENAI_API_KEY)) {
+    const url = ollama
+      ? `${endpoint.replace(/\/$/, "")}/api/chat`
+      : `${endpoint.replace(/\/$/, "")}/chat/completions`;
+    const response = await fetch(url, {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${process.env.MOTIONFORGE_OPENAI_API_KEY}` },
-      body: JSON.stringify({
-        model: process.env.MOTIONFORGE_OPENAI_MODEL || "gpt-4o-mini",
+      headers: {
+        "content-type": "application/json",
+        ...(ollama ? {} : { authorization: `Bearer ${process.env.MOTIONFORGE_OPENAI_API_KEY}` })
+      },
+      body: JSON.stringify(ollama ? {
+        model: model || "llama3.2",
+        stream: false,
+        format: "json",
+        messages: [{ role: "system", content: "Return JSON with title, resolution, fps, language, duration, artDirection and exactly five scenes. Each scene needs id, title, duration, narration, visual_type, animation, visual_prompt and transition. Write accurate, concise narration in the requested language. Total scene durations must equal requested duration." }, { role: "user", content: JSON.stringify(params) }]
+      } : {
+        model: model || "gpt-4o-mini",
         temperature: 0.7,
         response_format: { type: "json_object" },
-        messages: [{ role: "system", content: "Return only valid scene JSON for a motion graphics video." }, { role: "user", content: params.idea }]
+        messages: [{ role: "system", content: "Return JSON with title, resolution, fps, language, duration, artDirection and exactly five scenes. Each scene needs id, title, duration, narration, visual_type, animation, visual_prompt and transition. Write accurate, concise narration in the requested language. Total scene durations must equal requested duration." }, { role: "user", content: JSON.stringify(params) }]
       })
     });
-    if (response.ok) {
-      const data = await response.json();
-      try { return JSON.parse(data.choices[0].message.content); } catch {}
-    }
+    if (!response.ok) throw new Error(`Script provider returned HTTP ${response.status}`);
+    const data = await response.json();
+    const content = ollama ? data.message?.content : data.choices?.[0]?.message?.content;
+    try { return JSON.parse(content); }
+    catch { throw new Error("Script provider returned invalid JSON"); }
   }
   return localScriptProvider(params);
 }

@@ -5,7 +5,8 @@ const fs = require("fs");
 const crypto = require("crypto");
 const { createScript } = require("../ai/providers");
 const { validateProject } = require("../scene_builder/schema");
-const { renderProject } = require("../rendering/pipeline");
+const { renderProject, probeCommand } = require("../rendering/pipeline");
+const { templates, getTemplate } = require("../templates");
 
 const app = express();
 app.use(cors());
@@ -18,10 +19,11 @@ fs.mkdirSync(projectsDir, { recursive: true });
 
 const jobs = new Map();
 
-app.get("/api/health", (req, res) => res.json({
-  status: "ok",
-  tools: { ffmpeg: "available", espeak: "available", comfyui: "not connected" }
-}));
+app.get("/api/health", async (req, res) => {
+  const ffmpeg = await probeCommand("ffmpeg");
+  const tts = process.platform === "win32" || await probeCommand("espeak-ng");
+  res.json({ status: "ok", tools: { ffmpeg: ffmpeg ? "available" : "missing", tts: tts ? "available" : "missing" } });
+});
 
 app.post("/api/projects", async (req, res) => {
   const id = crypto.randomUUID();
@@ -42,10 +44,12 @@ app.post("/api/projects", async (req, res) => {
       const project = await createScript({
         idea: req.body.idea,
         duration: req.body.duration || 30,
-        language: req.body.language || "es-MX"
+        language: req.body.language || "es-MX",
+        templateId: req.body.templateId
       });
       const errors = validateProject(project);
       if (errors.length) throw new Error(errors.join("; "));
+      if (req.body.templateId) project.artDirection = { ...getTemplate(req.body.templateId), typography: "Inter" };
       fs.writeFileSync(path.join(projectDir, "project.json"), JSON.stringify(project, null, 2));
       job.project = project;
 
@@ -53,13 +57,10 @@ app.post("/api/projects", async (req, res) => {
       job.progress = 28;
       job.stage = "art_direction";
       job.progress = 38;
-      job.stage = "voice";
-      job.progress = 48;
-      job.stage = "render_scenes";
-      job.progress = 58;
-      const output = await renderProject(project, projectDir);
-      job.stage = "mixing";
-      job.progress = 82;
+      const output = await renderProject(project, projectDir, update => {
+        job.stage = update.stage;
+        job.progress = update.progress;
+      });
       job.stage = "finalizing";
       job.progress = 96;
       job.status = "completed";
@@ -84,13 +85,23 @@ app.get("/api/projects/:id", (req, res) => {
 });
 
 app.get("/api/providers", (req, res) => res.json({
-  reasoning: ["local-structured", "OpenAI-compatible", "Ollama"],
-  tts: ["espeak-ng", "Kokoro", "Piper", "Coqui", "External"],
-  visual: ["programmatic-svg", "ComfyUI", "Wan 2.2", "LTX Video"],
-  animation: ["FFmpeg motion", "Remotion", "Motion Canvas", "Three.js", "Blender", "Manim"]
+  reasoning: {
+    local: "generic-outline",
+    ollama: process.env.MOTIONFORGE_OLLAMA_URL ? "configured" : "not configured",
+    openaiCompatible: process.env.MOTIONFORGE_OPENAI_BASE_URL ? "configured" : "not configured"
+  },
+  tts: {
+    engine: process.env.MOTIONFORGE_TTS_ENGINE || (process.platform === "win32" ? "Windows SAPI/eSpeak NG" : "eSpeak NG"),
+    piper: process.env.MOTIONFORGE_PIPER_MODEL ? "configured" : "not configured",
+    coqui: process.env.MOTIONFORGE_COQUI_MODEL && process.env.MOTIONFORGE_COQUI_CONFIG ? "configured" : "not configured"
+  },
+  visual: { engine: "SVG motion graphics", status: "available" },
+  optional: { comfyui: "not connected", wan: "not connected", ltx: "not connected", kokoro: "not connected" }
 }));
+app.get("/api/templates", (req, res) => res.json(templates));
 
 app.use("/storage", express.static(path.join(root, "storage")));
+app.get("/MODEL_CATALOG.md", (req, res) => res.sendFile(path.join(root, "MODEL_CATALOG.md")));
 app.use(express.static(distDir));
 app.get(/^(?!\/api|\/storage).*/, (req, res) => res.sendFile(path.join(distDir, "index.html")));
 
