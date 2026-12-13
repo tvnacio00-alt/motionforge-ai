@@ -78,6 +78,30 @@ app.post("/api/projects", async (req, res) => {
   })();
 });
 
+app.get("/api/projects", (req, res) => {
+  const projects = fs.readdirSync(projectsDir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => {
+      const directory = path.join(projectsDir, entry.name);
+      const projectFile = path.join(directory, "project.json");
+      if (!fs.existsSync(projectFile)) return null;
+      const project = JSON.parse(fs.readFileSync(projectFile, "utf8"));
+      const video = path.join(directory, "motionforge-output.mp4");
+      const stats = fs.statSync(projectFile);
+      return {
+        id: entry.name,
+        title: project.title,
+        createdAt: stats.mtime.toISOString(),
+        status: fs.existsSync(video) ? "completed" : fs.existsSync(path.join(directory, "error.log")) ? "failed" : "in_progress",
+        video: fs.existsSync(video) ? `/storage/projects/${entry.name}/motionforge-output.mp4` : null,
+        subtitles: fs.existsSync(path.join(directory, "captions.srt")) ? `/storage/projects/${entry.name}/captions.srt` : null
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  res.json(projects);
+});
+
 app.get("/api/projects/:id", (req, res) => {
   const job = jobs.get(req.params.id);
   if (!job) return res.status(404).json({ error: "Project not found" });
@@ -95,12 +119,17 @@ app.get("/api/providers", (req, res) => res.json({
     piper: process.env.MOTIONFORGE_PIPER_MODEL ? "configured" : "not configured",
     coqui: process.env.MOTIONFORGE_COQUI_MODEL && process.env.MOTIONFORGE_COQUI_CONFIG ? "configured" : "not configured"
   },
-  visual: { engine: "SVG motion graphics", status: "available" },
-  optional: { comfyui: "not connected", wan: "not connected", ltx: "not connected", kokoro: "not connected" }
+  visual: {
+    engine: "SVG motion graphics",
+    status: "available",
+    comfyui: process.env.MOTIONFORGE_COMFYUI_WORKFLOW ? "configured" : "not configured"
+  },
+  optional: { kokoro: "not connected" }
 }));
 app.get("/api/templates", (req, res) => res.json(templates));
 
 app.use("/storage", express.static(path.join(root, "storage")));
+app.use("/examples", express.static(path.join(root, "examples")));
 app.get("/MODEL_CATALOG.md", (req, res) => res.sendFile(path.join(root, "MODEL_CATALOG.md")));
 app.use(express.static(distDir));
 app.get(/^(?!\/api|\/storage).*/, (req, res) => res.sendFile(path.join(distDir, "index.html")));

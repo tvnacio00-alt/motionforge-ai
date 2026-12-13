@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:06,000
+Mercurio es el planeta más cercano al Sol, pero no es el más caliente.
+
+2
+00:00:06,000 --> 00:00:12,000
+Venus está cubierto por una atmósfera muy densa, compuesta sobre todo de dióxido de carbono.
+
+3
+00:00:12,000 --> 00:00:18,000
+La luz solar calienta la superficie; luego el calor queda atrapado por un intenso efecto invernadero.
+
+4
+00:00:18,000 --> 00:00:24,000
+La presión en la superficie es aplastante y la temperatura ronda los 465 grados Celsius.
+
+5
+00:00:24,000 --> 00:00:30,000
+Por eso Venus conserva un calor extremo, incluso más que Mercurio, aunque esté más lejos del Sol.

@@ -20,11 +20,16 @@ function App() {
   const [style, setStyle] = useState("cinematic");
   const [templates, setTemplates] = useState([]);
   const [job, setJob] = useState(null);
+  const [projects, setProjects] = useState([]);
   const [selectedView, setSelectedView] = useState("create");
 
   useEffect(() => {
     fetch("/api/templates").then(response => response.json()).then(setTemplates).catch(() => setTemplates([]));
   }, []);
+  useEffect(() => {
+    if (selectedView !== "projects") return;
+    fetch("/api/projects").then(response => response.json()).then(setProjects).catch(() => setProjects([]));
+  }, [selectedView, job?.status]);
 
   useEffect(() => {
     if (!job || job.status === "completed" || job.status === "failed") return;
@@ -52,6 +57,8 @@ function App() {
         <div className="brand"><div className="mark">M</div><span>MOTIONFORGE</span></div>
         <nav>
           <button className={selectedView === "create" ? "active" : ""} onClick={() => setSelectedView("create")}><Icon name="grid" /><span>Crear</span></button>
+          <button className={selectedView === "projects" ? "active" : ""} onClick={() => setSelectedView("projects")}><Icon name="folder" /><span>Proyectos</span></button>
+          <button className={selectedView === "examples" ? "active" : ""} onClick={() => setSelectedView("examples")}><Icon name="play" /><span>Ejemplos</span></button>
           <button className={selectedView === "templates" ? "active" : ""} onClick={() => setSelectedView("templates")}><Icon name="spark" /><span>Plantillas</span></button>
           <button className={selectedView === "settings" ? "active" : ""} onClick={() => setSelectedView("settings")}><Icon name="sliders" /><span>Modelos</span></button>
         </nav>
@@ -59,8 +66,8 @@ function App() {
       </aside>
 
       <main>
-        <header><div><span className="eyebrow">ESTUDIO</span><h1>{selectedView === "settings" ? "Modelos y proveedores" : selectedView === "templates" ? "Plantillas visuales" : "Nuevo video"}</h1></div><div className="actions">{selectedView === "create" && <button className="primary" onClick={createVideo} disabled={busy}>Generar video</button>}</div></header>
-        {selectedView === "settings" ? <Settings /> : selectedView === "templates" ? <section className="templateGrid">{templates.map(template => <button key={template.id} className={`templateCard ${style === template.id ? "chosen" : ""}`} onClick={() => { setStyle(template.id); setSelectedView("create"); }}><div className="swatches">{template.palette?.slice(1, 4).map(color => <i key={color} style={{background: color}} />)}</div><b>{template.name}</b><span>{template.description}</span></button>)}</section> :
+        <header><div><span className="eyebrow">ESTUDIO</span><h1>{selectedView === "settings" ? "Modelos y proveedores" : selectedView === "templates" ? "Plantillas visuales" : selectedView === "projects" ? "Tus proyectos" : selectedView === "examples" ? "Ejemplos MotionForge" : "Nuevo video"}</h1></div><div className="actions">{selectedView === "create" && <button className="primary" onClick={createVideo} disabled={busy}>Generar video</button>}</div></header>
+        {selectedView === "settings" ? <Settings /> : selectedView === "templates" ? <section className="templateGrid">{templates.map(template => <button key={template.id} className={`templateCard ${style === template.id ? "chosen" : ""}`} onClick={() => { setStyle(template.id); setSelectedView("create"); }}><div className="swatches">{template.palette?.slice(1, 4).map(color => <i key={color} style={{background: color}} />)}</div><b>{template.name}</b><span>{template.description}</span></button>)}</section> : selectedView === "projects" ? <section className="projectGrid">{projects.length ? projects.map(project => <article className="projectCard" key={project.id}>{project.video ? <video controls preload="metadata" src={project.video} /> : <div className="projectPlaceholder">MOTIONFORGE<br/><small>{project.status}</small></div>}<div><b>{project.title}</b><small>{new Date(project.createdAt).toLocaleString()}</small>{project.video && <a href={project.video} download>Descargar MP4</a>}</div></article>) : <div className="emptyState">Aún no hay proyectos generados. Crea tu primer video desde la pestaña Crear.</div>}</section> : selectedView === "examples" ? <Examples /> :
         <section className="workspace">
           <div className="composer">
             <label>¿Qué quieres explicar?</label>
@@ -110,10 +117,24 @@ function Settings() {
     <div className="providerRow"><b>Guion local</b><span>{providers?.reasoning?.local || "Sin conexión"} · esquema genérico</span></div>
     <div className="providerRow"><b>Ollama</b><span>{providers?.reasoning?.ollama || "Sin conexión"}</span></div>
     <div className="providerRow"><b>API compatible con OpenAI</b><span>{providers?.reasoning?.openaiCompatible || "Sin conexión"}</span></div>
-    <div className="providerRow"><b>Imagen y video IA</b><span>No conectados: ComfyUI, Wan, LTX</span></div>
+    <div className="providerRow"><b>ComfyUI · imagen/video</b><span>{providers?.visual?.comfyui || "not configured"} · workflow API local</span></div>
+    <div className="providerRow"><b>Wan / LTX</b><span>Disponibles mediante workflows de ComfyUI; pesos aparte</span></div>
     <div className="providerRow"><b>Modelos .pth</b><span>Coqui: {providers?.tts?.coqui || "sin conexión"} · requiere ruta y config</span></div>
     <p><a href="/MODEL_CATALOG.md" target="_blank" rel="noreferrer">Catálogo de modelos, enlaces y licencias</a></p>
   </section>;
+}
+
+function Examples() {
+  const examples = [
+    { title: "El pulpo tiene tres corazones", slug: "tres-corazones-del-pulpo" },
+    { title: "¿Puede llover diamantes en Neptuno?", slug: "diamantes-en-neptuno" },
+    { title: "¿Por qué Venus es el planeta más caliente?", slug: "venus-planeta-mas-caliente" },
+    { title: "¿Por qué vemos el relámpago antes del trueno?", slug: "por-que-suena-el-trueno" }
+  ];
+  return <section className="projectGrid">{examples.map(example => {
+    const video = `/examples/${example.slug}/motionforge-output.mp4`;
+    return <article className="projectCard" key={example.slug}><video controls preload="metadata" src={video} /><div><b>{example.title}</b><a href={video} download>Descargar MP4</a><a href={`/examples/${example.slug}/captions.srt`} download>Subtítulos SRT</a></div></article>;
+  })}</section>;
 }
 
 createRoot(document.getElementById("root")).render(<App />);

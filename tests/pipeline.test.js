@@ -22,6 +22,15 @@ test("template selection changes the exported scene palette", () => {
   assert.match(svgScene(project.scenes[0], 0, project.artDirection), /#FB923C/);
 });
 
+test("SVG scenes animate and escape user text", () => {
+  const scene = { title: "Rayo & trueno", narration: "Luz < sonido", animation: "particles_burst" };
+  const opening = svgScene(scene, 0, {}, { progress: 0 });
+  const closing = svgScene(scene, 0, {}, { progress: 1 });
+  assert.match(opening, /RAYO &amp; TRUENO/);
+  assert.match(opening, /Luz &lt; sonido/);
+  assert.notEqual(opening, closing);
+});
+
 test("duration validation rejects mismatched scene timelines", () => {
   const project = localScriptProvider({ idea: "Volcanes", duration: 30, language: "es-MX" });
   project.scenes[0].duration = 5;

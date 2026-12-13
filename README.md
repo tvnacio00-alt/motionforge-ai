@@ -51,6 +51,7 @@ npm run examples
 
 Los MP4 de muestra y sus subtítulos también se incluyen en `examples/`.
 En GitHub, descarga la carpeta completa con **Code → Download ZIP**; para obtener solo los videos, abre sus archivos MP4 dentro de `examples/`.
+La galería incluye el pulpo, Neptuno, Venus y el relámpago frente al trueno.
 
 ## Estado real
 
@@ -61,11 +62,23 @@ En GitHub, descarga la carpeta completa con **Code → Download ZIP**; para obte
 - Subtítulos SRT sincronizados.
 - Ollama y APIs compatibles con OpenAI pueden generar guiones cuando se configuran; eSpeak NG o Windows SAPI sintetizan la voz.
 - Piper y Coqui TTS tienen adaptadores locales configurables; cada uno necesita instalar su motor y descargar/configurar un modelo compatible.
-- ComfyUI, Wan, LTX y Kokoro aún no están conectados.
+- ComfyUI puede generar fondos de imagen o clips si conectas un workflow exportado en modo API. Wan y LTX se ejecutan mediante esos workflows; sus modelos no se distribuyen.
 
 Ollama y APIs compatibles de OpenAI se pueden habilitar con las variables de entorno indicadas abajo. Sin modelo configurado, el guion es un esquema introductorio genérico, no investigación factual sobre el tema.
 
 Los ejemplos son motion graphics programáticos: no incluyen imágenes generativas, música licenciada ni efectos de sonido originales. La voz predeterminada es sintética. Consulta [MODEL_CATALOG.md](MODEL_CATALOG.md) para modelos y motores opcionales, licencias y estado real de integración.
+
+## Generar fondos/escenas con ComfyUI
+
+Arranca ComfyUI, carga los modelos y nodos que quieras usar y exporta el workflow en formato **API**. Sustituye el campo del prompt positivo por `{{prompt}}`, configura una salida `SaveImage` o `SaveVideo` y define:
+
+```powershell
+$env:MOTIONFORGE_COMFYUI_URL = "http://127.0.0.1:8188"
+$env:MOTIONFORGE_COMFYUI_WORKFLOW = "C:\ruta\workflow_api.json"
+npm.cmd start
+```
+
+El render solicitará un recurso por escena, lo descargará desde ComfyUI y lo compondrá con títulos y gráficos animados. La generación requiere que el workflow, los nodos y los modelos estén disponibles; no hay pesos incluidos en el ZIP.
 
 ## Conectar un modelo de guion
 
@@ -86,4 +99,13 @@ $env:MOTIONFORGE_OPENAI_MODEL = "gpt-4o-mini"
 npm.cmd start
 ```
 
-Para Coqui `.pth`, configura `MOTIONFORGE_TTS_ENGINE=coqui`, `MOTIONFORGE_COQUI_MODEL` y `MOTIONFORGE_COQUI_CONFIG`; el comando `tts` debe estar instalado. Para Piper usa `MOTIONFORGE_TTS_ENGINE=piper`, `MOTIONFORGE_PIPER_PATH` y `MOTIONFORGE_PIPER_MODEL`. Revisa [el catálogo](MODEL_CATALOG.md) antes de descargar pesos.
+Para Coqui `.pth`, instala el comando `tts` y configura el checkpoint y su archivo de configuración:
+
+```powershell
+$env:MOTIONFORGE_TTS_ENGINE = "coqui"
+$env:MOTIONFORGE_COQUI_MODEL = "C:\models\voice\model.pth"
+$env:MOTIONFORGE_COQUI_CONFIG = "C:\models\voice\config.json"
+npm.cmd start
+```
+
+Para Piper usa `MOTIONFORGE_TTS_ENGINE=piper`, `MOTIONFORGE_PIPER_PATH` y `MOTIONFORGE_PIPER_MODEL` con el modelo ONNX. Revisa [el catálogo](MODEL_CATALOG.md) antes de descargar pesos.

@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:06,000
+Primero vemos el relámpago porque la luz llega casi instantáneamente a nuestros ojos.
+
+2
+00:00:06,000 --> 00:00:12,000
+El rayo calienta el aire a su alrededor a temperaturas enormes, más calientes que la superficie del Sol.
+
+3
+00:00:12,000 --> 00:00:18,000
+Ese aire se expande bruscamente y genera una onda sonora que escuchamos como trueno.
+
+4
+00:00:18,000 --> 00:00:24,000
+La luz recorre unos 300 mil kilómetros por segundo; el sonido avanza mucho más despacio.
+
+5
+00:00:24,000 --> 00:00:30,000
+Cuenta los segundos entre destello y trueno: cada tres segundos indican aproximadamente un kilómetro.

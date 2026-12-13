@@ -17,9 +17,9 @@ Para activar Coqui instalado localmente, configura `MOTIONFORGE_TTS_ENGINE=coqui
 
 | Proyecto | Uso | Licencia del repositorio | Situación |
 |---|---|---|---|
-| [ComfyUI](https://github.com/Comfy-Org/ComfyUI) | Backend de workflows para imagen/video | GPL-3.0 | No conectado aún; los nodos y pesos instalados también requieren revisar sus licencias. |
-| [Wan 2.2](https://github.com/Wan-Video/Wan2.2) | Generación de video | Apache-2.0 en el repositorio | Adaptador pendiente. Comprueba requisitos de GPU y licencia del checkpoint exacto. |
-| [LTX-Video](https://github.com/Lightricks/LTX-Video) | Generación y transformación de video | Apache-2.0 en el repositorio | Adaptador pendiente. Comprueba licencia y requisitos del modelo elegido. |
+| [ComfyUI](https://github.com/Comfy-Org/ComfyUI) | Backend de workflows para imagen/video | GPL-3.0 | Adaptador API conectado mediante workflow JSON exportado en modo API; soporta salidas `SaveImage` y `SaveVideo`, necesita servidor, nodos y pesos instalados por el usuario. |
+| [Wan 2.2](https://github.com/Wan-Video/Wan2.2) | Generación de video | Apache-2.0 en el repositorio | Puede ejecutarse a través de un workflow de ComfyUI; comprueba requisitos de GPU y licencia del checkpoint exacto. |
+| [LTX-Video](https://github.com/Lightricks/LTX-Video) | Generación y transformación de video | Apache-2.0 en el repositorio | Puede ejecutarse a través de un workflow de ComfyUI; comprueba licencia y requisitos del modelo elegido. |
 | [Diffusers](https://github.com/huggingface/diffusers) | Framework de difusión para generación de imágenes y video | Apache-2.0 para la biblioteca | Framework, no un modelo; los pesos se licencian individualmente. |
 
 ## Animación programática
@@ -29,4 +29,4 @@ Para activar Coqui instalado localmente, configura `MOTIONFORGE_TTS_ENGINE=coqui
 - [Three.js](https://github.com/mrdoob/three.js) — gráficos 3D para web, MIT.
 - [Blender](https://github.com/blender/blender) — creación y render 3D, GPL.
 
-Estos motores son herramientas de animación, no modelos generativos, y actualmente no están conectados al renderizador del producto. La plantilla SVG/FFmpeg y los proveedores locales sí funcionan sin GPU.
+Estos motores son herramientas de animación, no modelos generativos, y todavía no están conectados al renderizador. La plantilla SVG/FFmpeg y los proveedores locales sí funcionan sin GPU.
